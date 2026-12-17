@@ -6,6 +6,7 @@ builder.Services.Configure<GigaChatOptions>(builder.Configuration.GetSection("Gi
 builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection("Pricing"));
 builder.Services.AddSingleton<TelegramApiClient>();
 builder.Services.AddSingleton<GigaChatClient>();
+builder.Services.AddSingleton<HotelSearchService>();
 builder.Services.AddSingleton<TripEconomicsService>();
 builder.Services.AddHostedService<BotWorker>();
 await builder.Build().RunAsync();
