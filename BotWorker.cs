@@ -34,9 +34,12 @@ public sealed class BotWorker : BackgroundService
                     {
                         _conversationContext.Remove(chatId);
                         _hotelSearches.Remove(chatId);
-                        await _telegram.SendMessageAsync(chatId,
-                            "Здравствуйте! Я туристический бот по Северной Осетии. Напишите запрос о маршруте в регионе, а для расчёта экономики укажите расходы: проживание, гид, транспорт, питание, активности и желаемую наценку.",
-                            stoppingToken);
+                        var welcome = "Здравствуйте! Я туристический бот по Северной Осетии. Напишите запрос о маршруте в регионе, а для расчёта экономики укажите расходы: проживание, гид, транспорт, питание, активности и желаемую наценку.";
+                        var welcomePhoto = FindWelcomePhoto();
+                        if (welcomePhoto is not null)
+                            await _telegram.SendPhotoAsync(chatId, welcomePhoto, welcome, stoppingToken);
+                        else
+                            await _telegram.SendMessageAsync(chatId, welcome, stoppingToken);
                         continue;
                     }
 
@@ -56,10 +59,10 @@ public sealed class BotWorker : BackgroundService
                             continue;
                         }
 
-                        await _telegram.SendMessageAsync(chatId, "Ищу актуальные варианты отелей на Яндекс Путешествиях, Островке, Booking.com и Суточно.ру…", stoppingToken);
+                        await _telegram.SendMessageAsync(chatId, "AI анализирует сайты и управляет браузером для поиска актуальных вариантов размещения…", stoppingToken);
                         var liveResults = await _hotels.SearchAsync(requestedLocation, dates[0], dates[1], guests.Value, stoppingToken);
                         await _telegram.SendMessageAsync(chatId, liveResults, stoppingToken);
-                        _conversationContext[chatId] = $"Предыдущий запрос: {text}\nПредыдущий ответ: live-поиск отелей по месту {requestedLocation}";
+                        _conversationContext[chatId] = $"Предыдущий запрос: {text}\nПредыдущий ответ live-поиска отелей по месту {requestedLocation}: {liveResults}\nИспользуй найденные реальные цены и источники при расчёте стоимости тура.";
                         continue;
                     }
 
@@ -78,11 +81,11 @@ public sealed class BotWorker : BackgroundService
                             continue;
                         }
 
-                        await _telegram.SendMessageAsync(chatId, "Ищу актуальные варианты отелей на Яндекс Путешествиях, Островке, Booking.com и Суточно.ру…", stoppingToken);
+                        await _telegram.SendMessageAsync(chatId, "AI анализирует сайты и управляет браузером для поиска актуальных вариантов размещения…", stoppingToken);
                         var liveResults = await _hotels.SearchAsync(pendingHotelSearch.Location, checkIn.Value, checkOut.Value, guests.Value, stoppingToken);
                         await _telegram.SendMessageAsync(chatId, liveResults, stoppingToken);
                         _hotelSearches.Remove(chatId);
-                        _conversationContext[chatId] = $"Предыдущий запрос отеля: {pendingHotelSearch.Location}\nПредыдущий ответ: live-поиск отелей";
+                        _conversationContext[chatId] = $"Предыдущий запрос отеля: {pendingHotelSearch.Location}\nПредыдущий ответ live-поиска отелей: {liveResults}\nИспользуй найденные реальные цены и источники при расчёте стоимости тура.";
                         continue;
                     }
 
@@ -172,6 +175,30 @@ public sealed class BotWorker : BackgroundService
                 await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
             }
         }
+    }
+
+    private static string? FindWelcomePhoto()
+    {
+        var candidates = new List<string?>
+        {
+            Path.Combine(Environment.CurrentDirectory, "pictures"),
+            Path.Combine(AppContext.BaseDirectory, "pictures")
+        };
+
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var i = 0; i < 6 && directory is not null; i++, directory = directory.Parent)
+            candidates.Add(directory.FullName is { } path ? Path.Combine(path, "pictures") : null);
+
+        foreach (var folder in candidates.Where(folder => !string.IsNullOrWhiteSpace(folder)).Distinct())
+        {
+            var image = Directory.Exists(folder)
+                ? Directory.GetFiles(folder!, "*", SearchOption.TopDirectoryOnly)
+                    .FirstOrDefault(file => new[] { ".jpg", ".jpeg", ".png", ".webp" }.Contains(
+                        Path.GetExtension(file).ToLowerInvariant()))
+                : null;
+            if (image is not null) return image;
+        }
+        return null;
     }
 
     private sealed record HotelSearchState(string Location, DateOnly? CheckIn, DateOnly? CheckOut, int? Guests);
