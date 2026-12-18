@@ -179,25 +179,23 @@ public sealed class BotWorker : BackgroundService
 
     private static string? FindWelcomePhoto()
     {
-        var candidates = new List<string?>
+        const string fileName = "Приветствие TouristAgentBot для путешествий.png";
+
+        var directCandidates = new[]
         {
-            Path.Combine(Environment.CurrentDirectory, "pictures"),
-            Path.Combine(AppContext.BaseDirectory, "pictures")
+            Path.Combine(AppContext.BaseDirectory, fileName),
+            Path.Combine(Environment.CurrentDirectory, fileName)
         };
+        var directMatch = directCandidates.FirstOrDefault(File.Exists);
+        if (directMatch is not null) return directMatch;
 
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 6 && directory is not null; i++, directory = directory.Parent)
-            candidates.Add(directory.FullName is { } path ? Path.Combine(path, "pictures") : null);
-
-        foreach (var folder in candidates.Where(folder => !string.IsNullOrWhiteSpace(folder)).Distinct())
         {
-            var image = Directory.Exists(folder)
-                ? Directory.GetFiles(folder!, "*", SearchOption.TopDirectoryOnly)
-                    .FirstOrDefault(file => new[] { ".jpg", ".jpeg", ".png", ".webp" }.Contains(
-                        Path.GetExtension(file).ToLowerInvariant()))
-                : null;
-            if (image is not null) return image;
+            var match = Path.Combine(directory.FullName, fileName);
+            if (File.Exists(match)) return match;
         }
+
         return null;
     }
 

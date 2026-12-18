@@ -11,7 +11,7 @@
     <PackageReference Include="Microsoft.Playwright" Version="1.52.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="../pictures/**/*" Link="pictures/%(RecursiveDir)%(Filename)%(Extension)"
+    <None Include="Приветствие TouristAgentBot для путешествий.png"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
